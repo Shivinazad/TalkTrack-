@@ -4,7 +4,8 @@ import { ConversationModeDefinition } from '../data/conversationModes'
 import { ConversationSignalSnapshot, buildSignalPromptSection } from './conversation'
 
 const OPENAI_API_KEY = process.env.OPENAI_API_KEY
-const OPENAI_BASE_URL = 'https://api.openai.com/v1'
+const OPENAI_BASE_URL = process.env.OPENAI_BASE_URL || 'https://api.openai.com/v1'
+const AI_MODEL = process.env.AI_MODEL || 'gpt-4'
 
 interface AIMessage {
   role: 'system' | 'user' | 'assistant'
@@ -41,7 +42,7 @@ export async function generateAIResponse(
     const response = await axios.post(
       `${OPENAI_BASE_URL}/chat/completions`,
       {
-        model: 'gpt-4',
+        model: AI_MODEL,
         messages: [{ role: 'system', content: systemPrompt }, ...messages],
         max_tokens: 300,
         temperature: 0.7,
@@ -130,7 +131,7 @@ export async function generateFeedback(
     const response = await axios.post(
       `${OPENAI_BASE_URL}/chat/completions`,
       {
-        model: 'gpt-4',
+        model: AI_MODEL,
         messages: [
           {
             role: 'system',

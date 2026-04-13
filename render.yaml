@@ -15,6 +15,10 @@ services:
         sync: false
       - key: OPENAI_API_KEY
         sync: false
+      - key: OPENAI_BASE_URL
+        sync: false
+      - key: AI_MODEL
+        sync: false
       - key: OPENAI_ORG_ID
         sync: false
 
