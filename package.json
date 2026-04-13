@@ -1,0 +1,29 @@
+{
+  "name": "talktrack",
+  "version": "1.0.0",
+  "description": "AI simulation platform for managers to practice difficult conversations",
+  "private": true,
+  "workspaces": [
+    "frontend",
+    "backend",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "concurrently \"NEXT_PUBLIC_API_URL=http://localhost:5001 PORT=3000 yarn workspace frontend dev\" \"PORT=5001 yarn workspace backend dev\"",
+    "build": "yarn workspace backend build && yarn workspace frontend build",
+    "start": "yarn workspace backend start",
+    "test": "yarn workspace backend test && yarn workspace frontend test",
+    "lint": "yarn workspace backend lint && yarn workspace frontend lint",
+    "format": "prettier --write \"**/*.{ts,tsx,js,jsx,json,md}\"",
+    "type-check": "yarn workspace backend type-check && yarn workspace frontend type-check"
+  },
+  "devDependencies": {
+    "concurrently": "^8.2.0",
+    "prettier": "^3.0.0",
+    "typescript": "^5.1.0"
+  },
+  "engines": {
+    "node": ">=18.0.0",
+    "yarn": ">=3.6.0"
+  }
+}

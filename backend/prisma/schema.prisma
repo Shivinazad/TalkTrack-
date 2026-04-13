@@ -1,0 +1,206 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String      @id @default(cuid())
+  email         String      @unique
+  name          String
+  password      String
+  role          Role        @default(USER)
+  organizationId String?
+  organization  Organization? @relation(fields: [organizationId], references: [id], onDelete: SetNull)
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+  
+  sessions      Session[]
+  progress      Progress[]
+  
+  @@index([organizationId])
+}
+
+model Organization {
+  id            String          @id @default(cuid())
+  name          String
+  slug          String          @unique
+  industry      String
+  plan          String          @default("TEAM")
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+
+  users         User[]
+  cohorts       Cohort[]
+  scenarioPacks ScenarioPack[]
+}
+
+model Cohort {
+  id              String          @id @default(cuid())
+  organization    Organization    @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  organizationId  String
+  name            String
+  focusArea       String
+  description     String?         @db.Text
+  memberUserIds   String[]        @default([])
+  memberCount     Int             @default(0)
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+
+  scenarioPacks   ScenarioPack[]
+
+  @@index([organizationId])
+}
+
+model ScenarioPack {
+  id                String          @id @default(cuid())
+  organization      Organization    @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  organizationId    String
+  cohort            Cohort?         @relation(fields: [cohortId], references: [id], onDelete: SetNull)
+  cohortId          String?
+  name              String
+  description       String          @db.Text
+  targetAudience    String
+  scenarioIds       String[]        @default([])
+  assignedManagers   Int             @default(0)
+  launchStatus      PackStatus      @default(DRAFT)
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
+
+  @@index([organizationId])
+  @@index([cohortId])
+}
+
+model Scenario {
+  id            String      @id @default(cuid())
+  title         String      @unique
+  description   String      @db.Text
+  category      String
+  difficulty    Difficulty  @default(INTERMEDIATE)
+  estimatedTime Int         // in minutes
+  aiCharacter   AiCharacter @relation(fields: [aiCharacterId], references: [id])
+  aiCharacterId String
+  context       String      @db.Text // Scenario background/context
+  objectives    String      @db.Text // Goal of the conversation
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+  
+  sessions      Session[]
+  progress      Progress[]
+}
+
+model AiCharacter {
+  id              String      @id @default(cuid())
+  name            String      @unique
+  role            String      // e.g., "Employee", "Team Member"
+  defaultEmotion  String      // e.g., "defensive", "sad", "engaged"
+  personality     String      @db.Text // JSON - personality traits
+  responseStyle   String      @db.Text // JSON - how the character responds
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+  
+  scenarios       Scenario[]
+}
+
+model Session {
+  id            String      @id @default(cuid())
+  user          User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId        String
+  scenario      Scenario    @relation(fields: [scenarioId], references: [id])
+  scenarioId    String
+  selectedModeId String?
+  status        SessionStatus @default(IN_PROGRESS)
+  messages      Message[]
+  progress      Int         @default(0) // Percentage 0-100
+  score         Int?        // Final score if completed
+  feedback      String?     @db.Text
+  startedAt     DateTime    @default(now())
+  completedAt   DateTime?
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+  
+  @@index([userId])
+  @@index([scenarioId])
+}
+
+model Message {
+  id              String      @id @default(cuid())
+  session         Session     @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  sessionId       String
+  role            MessageRole // 'user' or 'ai'
+  content         String      @db.Text
+  emotionalState  String?     // e.g., "defensive", "listening", "sad"
+  feedback        String?     @db.Text // Coaching feedback
+  timestamp       DateTime    @default(now())
+  
+  @@index([sessionId])
+}
+
+model Progress {
+  id              String      @id @default(cuid())
+  user            User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId          String
+  scenario        Scenario    @relation(fields: [scenarioId], references: [id])
+  scenarioId      String
+  totalAttempts   Int         @default(1)
+  averageScore    Float       @default(0)
+  bestScore       Int?
+  lastPracticed   DateTime    @default(now())
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+  
+  @@unique([userId, scenarioId])
+  @@index([userId])
+}
+
+model Feedback {
+  id              String      @id @default(cuid())
+  sessionId       String
+  messageId       String
+  type            FeedbackType
+  content         String      @db.Text
+  createdAt       DateTime    @default(now())
+}
+
+enum Role {
+  USER
+  ADMIN
+}
+
+enum Difficulty {
+  BEGINNER
+  INTERMEDIATE
+  ADVANCED
+}
+
+enum SessionStatus {
+  IN_PROGRESS
+  PAUSED
+  COMPLETED
+  ABANDONED
+}
+
+enum MessageRole {
+  USER
+  AI
+}
+
+enum FeedbackType {
+  TONE
+  CLARITY
+  EMPATHY
+  LISTENING
+  TIMING
+}
+
+enum PackStatus {
+  DRAFT
+  ACTIVE
+  ARCHIVED
+}

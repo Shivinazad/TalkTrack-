@@ -1,0 +1,34 @@
+services:
+  - type: web
+    name: talktrack-backend
+    env: node
+    plan: free
+    rootDir: .
+    buildCommand: corepack yarn install --immutable && corepack yarn workspace backend prisma generate && corepack yarn workspace backend build
+    startCommand: corepack yarn workspace backend start
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        sync: false
+      - key: JWT_SECRET
+        sync: false
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: OPENAI_ORG_ID
+        sync: false
+
+  - type: web
+    name: talktrack-frontend
+    env: node
+    plan: free
+    rootDir: .
+    buildCommand: corepack yarn install --immutable && corepack yarn workspace frontend build
+    startCommand: corepack yarn workspace frontend start
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NEXT_PUBLIC_API_URL
+        value: https://talktrack-backend.onrender.com
+      - key: NEXT_PUBLIC_ENV
+        value: production
